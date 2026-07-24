@@ -1,0 +1,59 @@
+
+> warehouse-alternative-rack-web-simulator@1.0.0 test
+> node --test tests/*.test.mjs
+
+TAP version 13
+# Subtest: normalizeRoute supported formatı standartlaştırır
+ok 1 - normalizeRoute supported formatı standartlaştırır
+  ---
+  duration_ms: 0.811896
+  type: 'test'
+  ...
+# Subtest: bulunamayan ürün alternatif rafı yalnızca bir kez sona ekler
+ok 2 - bulunamayan ürün alternatif rafı yalnızca bir kez sona ekler
+  ---
+  duration_ms: 0.745627
+  type: 'test'
+  ...
+# Subtest: normal rota bittiğinde alternatif fazına geçer
+ok 3 - normal rota bittiğinde alternatif fazına geçer
+  ---
+  duration_ms: 0.287687
+  type: 'test'
+  ...
+# Subtest: alternatif toplama tamamlanınca oturum tamamlanır
+ok 4 - alternatif toplama tamamlanınca oturum tamamlanır
+  ---
+  duration_ms: 0.361607
+  type: 'test'
+  ...
+# Subtest: hiç ürün eksik değilse alternatif durak eklenmez
+ok 5 - hiç ürün eksik değilse alternatif durak eklenmez
+  ---
+  duration_ms: 0.256291
+  type: 'test'
+  ...
+# Subtest: raf haritası doğrulaması eksik kodları döndürür
+ok 6 - raf haritası doğrulaması eksik kodları döndürür
+  ---
+  duration_ms: 0.581013
+  type: 'test'
+  ...
+# Subtest: dışa aktarma orijinal ve nihai rotayı ayrı taşır
+ok 7 - dışa aktarma orijinal ve nihai rotayı ayrı taşır
+  ---
+  duration_ms: 0.307486
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 48.634737
+
+Kaynak dosya kontrolleri: OK
+Test tarihi (UTC): 2026-07-24 10:48:33

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Algoritma rotasını değiştirmeden bulunamayan ürünleri sabit alternatif rafa yönlendiren toplama simülasyonu.">
+  <meta name="theme-color" content="#54101f">
+  <title>Toplama Rotası — Alternatif Raf Simülasyonu</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <!--
+    SheetJS resmi standalone dağıtımı. Excel dosyası yalnızca tarayıcı belleğinde
+    okunur. Kurumsal/offline kullanım için README'deki vendoring adımını uygulayın.
+  -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar__content">
+      <div>
+        <p class="eyebrow">BAŞBUĞ GROUP • TOPLAMA SÜREÇ İYİLEŞTİRME</p>
+        <h1>Alternatif Raf Toplama Simülasyonu</h1>
+        <p class="subtitle">S-Shape, Largest Gap, Midpoint veya Genetic Algorithm tarafından üretilen sıraya dokunmadan; bulunamayan ürünleri sabit bir alternatif rafta rotanın sonuna ekler.</p>
+      </div>
+      <div class="privacy-pill">Dosyalar tarayıcıda işlenir</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="messageArea" aria-live="polite"></div>
+
+    <div class="grid">
+      <div class="stack">
+        <section class="card">
+          <div class="card__header">
+            <div>
+              <h2>1. Verileri Hazırla</h2>
+              <div class="muted small">Excel raf haritası isteğe bağlıdır; yüklenirse tüm raf kodları doğrulanır.</div>
+            </div>
+          </div>
+          <div class="card__body">
+            <div class="setup-grid">
+              <div class="form-group">
+                <label for="excelInput">Raf haritası Excel dosyası</label>
+                <input id="excelInput" type="file" accept=".xlsx,.xls,.xlsb,.csv">
+                <div id="excelStatus" class="status-text">Henüz Excel yüklenmedi.</div>
+              </div>
+
+              <div class="form-group">
+                <label for="sheetSelect">Excel sayfası</label>
+                <select id="sheetSelect" disabled>
+                  <option>Önce Excel yükleyin</option>
+                </select>
+                <div class="inline">
+                  <input id="rackSearch" type="text" placeholder="Raf listesini filtrele">
+                  <span id="rackCount" class="muted small">0 raf</span>
+                </div>
+              </div>
+
+              <div class="form-group form-group--full">
+                <label for="routeFileInput">Algoritma rota JSON dosyası</label>
+                <div class="inline">
+                  <input id="routeFileInput" type="file" accept=".json,application/json">
+                  <button id="sampleRouteButton" class="btn btn--secondary" type="button">Örnek rotayı yükle</button>
+                </div>
+              </div>
+
+              <div class="form-group form-group--full">
+                <label for="routeJson">Rota JSON</label>
+                <textarea id="routeJson" spellcheck="false" aria-describedby="routeHelp"></textarea>
+                <div id="routeHelp" class="muted small">Beklenen temel yapı: <code>[{"raf":"AC01-01D01","urunler":[["MAT-001",1]]}]</code></div>
+              </div>
+
+              <div class="form-group form-group--full">
+                <label for="alternativeRack">Sabit alternatif raf</label>
+                <input id="alternativeRack" type="text" list="rackSuggestions" value="AC01-03D07" placeholder="Örn. AC01-03D07" autocomplete="off">
+                <datalist id="rackSuggestions"></datalist>
+                <div class="muted small">İlk bulunamayan ürünle birlikte bu raf, nihai rotaya yalnızca bir kez eklenir.</div>
+              </div>
+            </div>
+
+            <div class="button-row" style="margin-top:20px">
+              <button id="startButton" class="btn btn--primary" type="button">Simülasyonu Başlat</button>
+              <button id="resetButton" class="btn btn--secondary" type="button" disabled>Sıfırla</button>
+              <button id="downloadJsonButton" class="btn btn--secondary" type="button" disabled>JSON İndir</button>
+              <button id="downloadCsvButton" class="btn btn--secondary" type="button" disabled>CSV Log İndir</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card__header">
+            <div>
+              <h2>2. Toplamayı Simüle Et</h2>
+              <div class="muted small">Her ürün için raftaki sonucu seçin.</div>
+            </div>
+          </div>
+          <div class="card__body">
+            <div class="progress"><div id="progressBar" class="progress__bar"></div></div>
+            <div id="progressText" class="progress-label">Simülasyon başlamadı</div>
+
+            <div id="currentPanel" class="current-task" style="margin-top:18px" hidden>
+              <span id="currentPhase" class="phase-badge"></span>
+              <div id="currentRack" class="current-task__rack"></div>
+              <div id="currentProduct" class="current-task__product"></div>
+              <div id="currentQuantity" class="current-task__meta"></div>
+              <div id="currentExplanation" class="current-task__explanation"></div>
+
+              <div id="normalActions" class="current-task__actions">
+                <button id="foundButton" class="btn btn--success btn--wide" type="button">Bulundu</button>
+                <button id="notFoundButton" class="btn btn--danger btn--wide" type="button">Bulunamadı</button>
+              </div>
+
+              <div id="alternativeActions" class="current-task__actions" hidden>
+                <button id="altFoundButton" class="btn btn--success btn--wide" type="button">Alternatiften Bulundu</button>
+                <button id="altNotFoundButton" class="btn btn--warning btn--wide" type="button">Alternatifte de Yok</button>
+              </div>
+            </div>
+
+            <div id="completionPanel" class="completion" hidden>
+              <div class="completion__icon">✓</div>
+              <h3>Toplama simülasyonu tamamlandı</h3>
+              <div class="muted">Nihai rota ve işlem logunu JSON veya CSV olarak indirebilirsiniz.</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card__header"><h2>İşlem Logu</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Sıra</th><th>Raf</th><th>Ürün</th><th>Miktar</th><th>Sonuç</th><th>Açıklama</th></tr>
+              </thead>
+              <tbody id="logBody"></tbody>
+            </table>
+            <div id="emptyLog" class="empty-log">Henüz işlem kaydı yok.</div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="stack">
+        <section class="card">
+          <div class="card__header"><h2>Anlık Özet</h2></div>
+          <div class="card__body">
+            <div class="stats">
+              <div class="stat"><div id="statNormalFound" class="stat__value">0</div><div class="stat__label">Normal raftan bulunan</div></div>
+              <div class="stat"><div id="statNormalMissing" class="stat__value">0</div><div class="stat__label">Normal rafta bulunamayan</div></div>
+              <div class="stat"><div id="statAlternativeFound" class="stat__value">0</div><div class="stat__label">Alternatiften bulunan</div></div>
+              <div class="stat"><div id="statFinalStops" class="stat__value">0</div><div class="stat__label">Nihai durak</div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card__header">
+            <div><h2>Güncel Rota</h2><div class="muted small">Bordo/gri: algoritma • Sarı: sonradan eklenen</div></div>
+          </div>
+          <div class="card__body"><ol id="routeList" class="route-list"></ol></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer container">
+    Statik GitHub Pages uygulaması. Sunucu, veritabanı veya Python çalışma zamanı gerektirmez.
+  </footer>
+
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>
